@@ -3,9 +3,10 @@ package controller;
 import dao.CurrencyDao;
 import entity.Currency;
 import view.CurrencyView;
+import view.AddCurrencyView;
+
 import javafx.scene.control.Alert;
 
-import java.sql.SQLException;
 import java.util.List;
 
 public class CurrencyController {
@@ -18,32 +19,95 @@ public class CurrencyController {
         this.dao = new CurrencyDao();
         this.view = view;
 
+        refreshCurrencies();
+
+        //handles convert button click
+        view.getConvertButton().setOnAction(event -> convertCurrency());
+
+        //handles add currency button click
+        view.getAddCurrencyButton().setOnAction(
+                event -> openAddCurrencyWindow()
+        );
+    }
+
+    //loads currencies into the dropdown menus
+    private void refreshCurrencies() {
+
         try {
-            //gets currencies from the database
             List<Currency> currencies = dao.getAllCurrencies();
 
-            //adds currencies to dropdown menus
+            view.getFromCurrencyBox().getItems().clear();
+            view.getToCurrencyBox().getItems().clear();
+
             view.getFromCurrencyBox().getItems().addAll(currencies);
             view.getToCurrencyBox().getItems().addAll(currencies);
 
-            //sets default currencies
             if (currencies.size() >= 2) {
                 view.getFromCurrencyBox().setValue(currencies.get(0));
                 view.getToCurrencyBox().setValue(currencies.get(1));
             }
 
-        } catch (SQLException e) {
-            showDatabaseError();
-        }
+        } catch (RuntimeException e) {
 
-        //handles convert button click
-        view.getConvertButton().setOnAction(event -> convertCurrency());
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+
+            alert.setTitle("Database Error");
+            alert.setHeaderText("JPA Error");
+
+            alert.setContentText(
+                    e.getClass().getName() + "\n" + e.getMessage()
+            );
+
+            alert.showAndWait();
+        }
+    }
+
+    //opens the window for adding a currency
+    private void openAddCurrencyWindow() {
+
+        AddCurrencyView addView = new AddCurrencyView();
+
+        addView.getSaveButton().setOnAction(event -> {
+
+            try {
+                String abbreviation =
+                        addView.getAbbreviationField().getText().trim().toUpperCase();
+
+                String name =
+                        addView.getNameField().getText().trim();
+
+                double rate =
+                        Double.parseDouble(addView.getRateField().getText());
+
+                if (abbreviation.isEmpty() || name.isEmpty() || rate <= 0) {
+                    showError("Please enter valid currency details.");
+                    return;
+                }
+
+                Currency currency = new Currency(abbreviation, name, rate);
+
+                dao.addCurrency(currency);
+
+                addView.close();
+
+            } catch (NumberFormatException e) {
+                showError("Please enter a valid exchange rate.");
+
+            } catch (RuntimeException e) {
+                showDatabaseError(e);
+            }
+        });
+
+        //waits until the new window is closed
+        addView.showAndWait();
+
+        //refreshes currencies after the window closes
+        refreshCurrencies();
     }
 
     private void convertCurrency() {
 
         try {
-            //gets amount entered by user
             double amount = Double.parseDouble(
                     view.getAmountField().getText()
             );
@@ -53,7 +117,6 @@ public class CurrencyController {
                 return;
             }
 
-            //gets selected currencies
             Currency fromCurrency =
                     view.getFromCurrencyBox().getValue();
 
@@ -65,30 +128,25 @@ public class CurrencyController {
                 return;
             }
 
-            //gets exchange rates from database
             double fromRate =
                     dao.getExchangeRate(fromCurrency.getAbbreviation());
 
             double toRate =
                     dao.getExchangeRate(toCurrency.getAbbreviation());
 
-            //converts to USD, then to target currency
             double amountInUSD = amount / fromRate;
 
             double convertedAmount = amountInUSD * toRate;
 
-            //shows result
             view.getResultField().setText(
                     String.format("%.2f", convertedAmount)
             );
 
         } catch (NumberFormatException e) {
-
             showError("Please enter a valid number.");
 
-        } catch (SQLException e) {
-
-            showDatabaseError();
+        } catch (RuntimeException e) {
+            showDatabaseError(e);
         }
     }
 
@@ -103,17 +161,23 @@ public class CurrencyController {
         alert.showAndWait();
     }
 
-    private void showDatabaseError() {
+    private void showDatabaseError(RuntimeException e) {
 
         Alert alert = new Alert(Alert.AlertType.ERROR);
 
         alert.setTitle("Database Error");
-        alert.setHeaderText("Database Connection Failed");
-        alert.setContentText(
-                "Could not connect to the currency database. " +
-                        "Please check that MariaDB is running."
-        );
+        alert.setHeaderText("Database Operation Failed");
 
+        String errorMessage = e.getClass().getSimpleName()
+                + "\n" + e.getMessage();
+
+        if (e.getCause() != null) {
+            errorMessage += "\n\nCaused by:\n"
+                    + e.getCause().getClass().getSimpleName()
+                    + "\n" + e.getCause().getMessage();
+        }
+
+        alert.setContentText(errorMessage);
         alert.showAndWait();
     }
 }

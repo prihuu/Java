@@ -20,6 +20,7 @@ public class CurrencyView {
     private ComboBox<Currency> toCurrencyBox;
 
     private Button convertButton;
+    private Button addCurrencyButton;
 
     private VBox layout;
 
@@ -59,6 +60,8 @@ public class CurrencyView {
 
         //convert button
         convertButton = new Button("Convert");
+        //add currency button
+        addCurrencyButton = new Button("Add Currency");
 
         //currency selection layout
         HBox currencyLayout = new HBox(20);
@@ -78,7 +81,8 @@ public class CurrencyView {
                 currencyLayout,
                 resultLabel,
                 resultField,
-                convertButton
+                convertButton,
+                addCurrencyButton
         );
     }
 
@@ -104,5 +108,9 @@ public class CurrencyView {
 
     public Button getConvertButton() {
         return convertButton;
+    }
+
+    public Button getAddCurrencyButton() {
+        return addCurrencyButton;
     }
 }
