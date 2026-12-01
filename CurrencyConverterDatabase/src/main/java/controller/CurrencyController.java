@@ -4,6 +4,8 @@ import dao.CurrencyDao;
 import entity.Currency;
 import view.CurrencyView;
 import view.AddCurrencyView;
+import dao.TransactionDao;
+import entity.Transaction;
 
 import javafx.scene.control.Alert;
 
@@ -13,11 +15,13 @@ public class CurrencyController {
 
     private CurrencyDao dao;
     private CurrencyView view;
+    private TransactionDao transactionDao;
 
     public CurrencyController(CurrencyView view) {
 
         this.dao = new CurrencyDao();
         this.view = view;
+        this.transactionDao = new TransactionDao();
 
         refreshCurrencies();
 
@@ -137,6 +141,15 @@ public class CurrencyController {
             double amountInUSD = amount / fromRate;
 
             double convertedAmount = amountInUSD * toRate;
+            //creates and saves the conversion transaction
+            Transaction transaction = new Transaction(
+                    fromCurrency,
+                    toCurrency,
+                    amount,
+                    convertedAmount
+            );
+
+            transactionDao.saveTransaction(transaction);
 
             view.getResultField().setText(
                     String.format("%.2f", convertedAmount)
@@ -168,16 +181,25 @@ public class CurrencyController {
         alert.setTitle("Database Error");
         alert.setHeaderText("Database Operation Failed");
 
-        String errorMessage = e.getClass().getSimpleName()
-                + "\n" + e.getMessage();
+        StringBuilder errorMessage = new StringBuilder();
 
-        if (e.getCause() != null) {
-            errorMessage += "\n\nCaused by:\n"
-                    + e.getCause().getClass().getSimpleName()
-                    + "\n" + e.getCause().getMessage();
+        Throwable cause = e;
+        int level = 1;
+
+        while (cause != null) {
+
+            errorMessage.append("Error ").append(level).append(":\n");
+            errorMessage.append(cause.getClass().getName()).append("\n");
+            errorMessage.append(cause.getMessage()).append("\n\n");
+
+            cause = cause.getCause();
+            level++;
         }
 
-        alert.setContentText(errorMessage);
+        alert.setContentText(errorMessage.toString());
+        alert.getDialogPane().setPrefWidth(600);
+        alert.getDialogPane().setPrefHeight(400);
+
         alert.showAndWait();
     }
 }

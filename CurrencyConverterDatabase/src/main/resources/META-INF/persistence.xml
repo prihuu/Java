@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <persistence xmlns="https://jakarta.ee/xml/ns/persistence"
              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -11,6 +10,7 @@
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
         <class>entity.Currency</class>
+        <class>entity.Transaction</class>
 
         <properties>
 
@@ -30,7 +30,7 @@
                       value="org.hibernate.dialect.MariaDBDialect"/>
 
             <property name="jakarta.persistence.schema-generation.database.action"
-                      value="none"/>
+                      value="drop-and-create"/>
 
         </properties>
 
